@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WISE² Clipper — Content Clipping Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            border-bottom: 1px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"],
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            color: #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="text"]:focus,
+        select:focus,
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #666;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #444;
+            cursor: not-allowed;
+        }
+
+        .job-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .job-item {
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 15px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .job-item:hover {
+            border-color: #555;
+        }
+
+        .job-item.selected {
+            border-color: #2563eb;
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .job-id {
+            font-family: monospace;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .job-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .status-pending { background: #666; color: #fff; }
+        .status-uploading { background: #f59e0b; color: #000; }
+        .status-analyzing { background: #3b82f6; color: #fff; }
+        .status-processing { background: #3b82f6; color: #fff; }
+        .status-rendering { background: #8b5cf6; color: #fff; }
+        .status-completed { background: #10b981; color: #fff; }
+        .status-failed { background: #ef4444; color: #fff; }
+        .status-cancelled { background: #666; color: #fff; }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #2563eb;
+            transition: width 0.3s;
+        }
+
+        .job-detail {
+            margin-top: 15px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+        }
+
+        .detail-label {
+            color: #888;
+        }
+
+        .detail-value {
+            color: #e0e0e0;
+            font-family: monospace;
+        }
+
+        .thumbnail {
+            width: 100%;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .actions button {
+            flex: 1;
+        }
+
+        .alert {
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid #dc2626;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #a7f3d0;
+            border: 1px solid #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>WISE² Clipper</h1>
+            <p class="subtitle">Intelligent content clipping engine — local-first processing</p>
+        </header>
+
+        <div class="layout">
+            <!-- Submit Section -->
+            <div class="panel">
+                <h2>Submit Clip</h2>
+
+                <div id="alert"></div>
+
+                <div class="form-group">
+                    <label>Video Source</label>
+                    <input type="file" id="sourceFile" accept="video/*" />
+                </div>
+
+                <div class="form-group">
+                    <label>Or Enter URL</label>
+                    <input type="text" id="sourceUrl" placeholder="https://..." />
+                </div>
+
+                <div class="form-group">
+                    <label>Aspect Ratio</label>
+                    <select id="aspectRatio">
+                        <option value="9:16">9:16 (Shorts, Reels)</option>
+                        <option value="16:9">16:9 (YouTube)</option>
+                        <option value="1:1">1:1 (Instagram Feed)</option>
+                        <option value="4:5">4:5 (Stories)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Quality</label>
+                    <select id="quality">
+                        <option value="720p">720p</option>
+                        <option value="1080p" selected>1080p</option>
+                        <option value="4k">4K</option>
+                    </select>
+                </div>
+
+                <button onclick="submitClip()">Submit for Processing</button>
+            </div>
+
+            <!-- Jobs Section -->
+            <div class="panel">
+                <h2>Recent Clips</h2>
+
+                <div class="job-list" id="jobList">
+                    <p style="color: #666; text-align: center; padding: 20px;">Loading jobs...</p>
+                </div>
+
+                <div id="jobDetail" style="display: none; margin-top: 20px; border-top: 1px solid #333; padding-top: 20px;">
+                    <h3 id="detailTitle" style="margin-bottom: 15px;"></h3>
+                    <div id="detailContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/clipper';
+
+        async function fetchJobs() {
+            try {
+                const resp = await fetch(`${API_BASE}/jobs?limit=50`);
+                const data = await resp.json();
+                renderJobs(data.jobs || []);
+            } catch (e) {
+                console.error('Error fetching jobs:', e);
+            }
+        }
+
+        function renderJobs(jobs) {
+            const list = document.getElementById('jobList');
+
+            if (jobs.length === 0) {
+                list.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No clips yet</p>';
+                return;
+            }
+
+            list.innerHTML = jobs.map(job => `
+                <div class="job-item" onclick="showJobDetail('${job.id}')">
+                    <div>
+                        <strong>${job.source_file ? job.source_file.split('/').pop() : job.source_url}</strong>
+                        <div class="job-id">${job.id.substring(0, 8)}...</div>
+                    </div>
+                    <div class="job-status status-${job.status}">${job.status.toUpperCase()}</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${job.progress}%"></div>
+                    </div>
+                    <div style="font-size: 12px; color: #888; margin-top: 8px;">
+                        ${new Date(job.updated_at).toLocaleString()}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function showJobDetail(jobId) {
+            try {
+                const resp = await fetch(`${API_BASE}/jobs/${jobId}`);
+                const data = await resp.json();
+                const job = data.job;
+                const history = data.history || [];
+
+                const detail = document.getElementById('jobDetail');
+                const title = document.getElementById('detailTitle');
+                const content = document.getElementById('detailContent');
+
+                title.textContent = job.id.substring(0, 12) + '...';
+
+                let html = `
+                    <div class="detail-row">
+                        <span class="detail-label">Status</span>
+                        <span class="job-status status-${job.status}">${job.status.toUpperCase()}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Progress</span>
+                        <span class="detail-value">${job.progress}%</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Source</span>
+                        <span class="detail-value">${job.source_type}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Format</span>
+                        <span class="detail-value">${job.aspect_ratio}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Quality</span>
+                        <span class="detail-value">${job.quality}</span>
+                    </div>
+                `;
+
+                if (job.error_message) {
+                    html += `
+                        <div class="detail-row">
+                            <span class="detail-label">Error</span>
+                            <span class="detail-value" style="color: #fca5a5;">${job.error_message}</span>
+                        </div>
+                    `;
+                }
+
+                if (job.output_path) {
+                    html += `
+                        <div class="detail-row">
+                            <span class="detail-label">Output</span>
+                            <span class="detail-value">${job.output_path}</span>
+                        </div>
+                    `;
+                }
+
+                if (job.thumbnail_path) {
+                    html += `<img src="${job.thumbnail_path}" class="thumbnail" alt="Thumbnail" />`;
+                }
+
+                html += `
+                    <div class="actions">
+                        ${job.status === 'failed' ? `<button onclick="retryJob('${job.id}')">Retry</button>` : ''}
+                        <button onclick="deleteJob('${job.id}')">Delete</button>
+                    </div>
+                `;
+
+                content.innerHTML = html;
+                detail.style.display = 'block';
+            } catch (e) {
+                console.error('Error fetching job detail:', e);
+            }
+        }
+
+        async function submitClip() {
+            const sourceFile = document.getElementById('sourceFile').files[0];
+            const sourceUrl = document.getElementById('sourceUrl').value;
+            const aspectRatio = document.getElementById('aspectRatio').value;
+            const quality = document.getElementById('quality').value;
+            const alert = document.getElementById('alert');
+
+            if (!sourceFile && !sourceUrl) {
+                showAlert('Please select a file or enter a URL', 'error');
+                return;
+            }
+
+            const payload = {
+                aspect_ratio: aspectRatio,
+                quality: quality,
+                source_type: sourceFile ? 'local' : 'url'
+            };
+
+            if (sourceUrl) {
+                payload.source_url = sourceUrl;
+            }
+
+            if (sourceFile) {
+                payload.source_file = sourceFile.name;
+                // TODO: Implement file upload
+            }
+
+            try {
+                const resp = await fetch(`${API_BASE}/jobs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (resp.ok) {
+                    showAlert('Clip submitted! Processing will begin shortly.', 'success');
+                    document.getElementById('sourceFile').value = '';
+                    document.getElementById('sourceUrl').value = '';
+                    setTimeout(fetchJobs, 500);
+                } else {
+                    showAlert('Error submitting clip', 'error');
+                }
+            } catch (e) {
+                showAlert('Error: ' + e.message, 'error');
+            }
+        }
+
+        async function retryJob(jobId) {
+            try {
+                const resp = await fetch(`${API_BASE}/jobs/${jobId}/retry`, {
+                    method: 'POST'
+                });
+
+                if (resp.ok) {
+                    showAlert('Job restarted', 'success');
+                    fetchJobs();
+                }
+            } catch (e) {
+                showAlert('Error: ' + e.message, 'error');
+            }
+        }
+
+        async function deleteJob(jobId) {
+            if (!confirm('Delete this clip?')) return;
+
+            try {
+                const resp = await fetch(`${API_BASE}/jobs/${jobId}`, {
+                    method: 'DELETE'
+                });
+
+                if (resp.ok) {
+                    showAlert('Clip deleted', 'success');
+                    document.getElementById('jobDetail').style.display = 'none';
+                    fetchJobs();
+                }
+            } catch (e) {
+                showAlert('Error: ' + e.message, 'error');
+            }
+        }
+
+        function showAlert(msg, type) {
+            const alert = document.getElementById('alert');
+            alert.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+            setTimeout(() => { alert.innerHTML = ''; }, 5000);
+        }
+
+        // Auto-refresh jobs every 5 seconds
+        fetchJobs();
+        setInterval(fetchJobs, 5000);
+    </script>
+</body>
+</html>
