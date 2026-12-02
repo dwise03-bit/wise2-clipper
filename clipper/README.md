@@ -32,8 +32,14 @@ Clipper transforms long-form video into short-form clips optimized for social pl
 ### 1. Install
 
 ```bash
-cd /home/dwise/wise2-mobile/clipper
+cd clipper   # or your deploy path, e.g. ~/wise2-mobile/clipper
 pip install -r requirements.txt
+```
+
+Optional data layout (defaults to parent of `clipper/`):
+
+```bash
+export WISE2_DATA_ROOT=~/wise2-mobile   # clips/, media/, models/, logs/ live here
 ```
 
 ### 2. Verify FFmpeg
@@ -63,7 +69,7 @@ You'll see:
 
 [WORKER] Started
 [CLIPPER] Service listening on http://127.0.0.1:3011
-[CLIPPER] Database: /home/dwise/wise2-mobile/clips/clipper.db
+[CLIPPER] Database: <WISE2_DATA_ROOT>/clips/clipper.db
 [CLIPPER] Features: highlight_detection, transcription, caption_generation, ...
 ```
 

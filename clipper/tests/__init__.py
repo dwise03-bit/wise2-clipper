@@ -1,0 +1,1 @@
+"""Clipper automated tests (CI-safe)."""

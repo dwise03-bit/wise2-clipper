@@ -1,25 +1,32 @@
 [Unit]
 Description=WISE² Clipper Engine
 Documentation=https://wise2.net/clipper
-After=network.target
-Requires=wise2-command-center.service
+After=network-online.target
+Wants=network-online.target
+# Optional Hermes / Command Center — do not block clipper if they are absent
+Wants=wise2-command-center.service
 
 [Service]
 Type=simple
 User=dwise
-WorkingDirectory=/home/dwise/wise2-mobile/clipper
-ExecStart=/usr/bin/python3 /home/dwise/wise2-mobile/clipper/main.py
+Group=dwise
+
+# Defaults match wise2 surface layout; override in /etc/wise2/clipper.env
+EnvironmentFile=-/etc/wise2/clipper.env
+Environment=WISE2_DATA_ROOT=/home/dwise/wise2-mobile
+Environment=CLIPPER_PORT=3011
+Environment=CLIPPER_HOST=127.0.0.1
+Environment=HERMES_HOST=127.0.0.1
+Environment=HERMES_PORT=3012
+Environment=WISE2_CLIPPER_DIR=%h/wise2-mobile/clipper
+
+WorkingDirectory=%h/wise2-mobile/clipper
+ExecStart=/bin/bash -c 'cd "${WISE2_CLIPPER_DIR:-$HOME/wise2-mobile/clipper}" && exec /usr/bin/python3 main.py'
 
 Restart=on-failure
 RestartSec=10
 StartLimitInterval=60
-StartLimitBurst=3
-
-Environment="WISE2_ROOT=/opt/wise2"
-Environment="CLIPPER_PORT=3011"
-Environment="CLIPPER_HOST=127.0.0.1"
-Environment="HERMES_HOST=127.0.0.1"
-Environment="HERMES_PORT=3012"
+StartLimitBurst=5
 
 StandardOutput=journal
 StandardError=journal
