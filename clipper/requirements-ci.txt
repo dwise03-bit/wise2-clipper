@@ -1,0 +1,2 @@
+# Minimal deps for CI smoke tests (full processing: pip install -r requirements.txt)
+requests>=2.28.0

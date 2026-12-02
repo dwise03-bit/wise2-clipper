@@ -34,9 +34,10 @@ echo "✓ FFmpeg $FFMPEG_VERSION"
 # 3. Create directories
 echo ""
 echo "[3] Creating directories..."
-mkdir -p "$CLIPPER_DIR"/{config,logs,static}
-mkdir -p /home/dwise/wise2-mobile/{clips,media,models,logs}
-echo "✓ Directories created"
+DATA_ROOT="${WISE2_DATA_ROOT:-$(dirname "$CLIPPER_DIR")}"
+mkdir -p "$CLIPPER_DIR"/{config,static}
+mkdir -p "$DATA_ROOT"/{clips,media,models,logs}
+echo "✓ Directories created under $DATA_ROOT"
 
 # 4. Install Python dependencies
 echo ""
@@ -55,7 +56,7 @@ echo "✓ Symlinks created"
 # 6. Database initialization
 echo ""
 echo "[6] Initializing database..."
-python3 -c "from db import ClipperDB; db = ClipperDB(); print('Database ready:', db.db_path)"
+(cd "$CLIPPER_DIR" && python3 -c "from db import ClipperDB; db = ClipperDB(); print('Database ready:', db.db_path)")
 echo "✓ Database initialized"
 
 # 7. Systemd service (optional)

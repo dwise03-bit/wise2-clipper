@@ -4,13 +4,16 @@
 import os
 from pathlib import Path
 
-# Root directories
+# Root directories (override WISE2_DATA_ROOT on the server if not using repo-adjacent layout)
 WISE2_ROOT = Path(os.environ.get("WISE2_ROOT", "/opt/wise2"))
 CLIPPER_ROOT = Path(__file__).resolve().parent
-CLIPS_DIR = CLIPPER_ROOT.parent / "clips"
-MEDIA_DIR = CLIPPER_ROOT.parent / "media"
-MODELS_DIR = CLIPPER_ROOT.parent / "models"
-LOGS_DIR = CLIPPER_ROOT.parent / "logs"
+WISE2_DATA_ROOT = Path(
+    os.environ.get("WISE2_DATA_ROOT", str(CLIPPER_ROOT.parent))
+).expanduser()
+CLIPS_DIR = WISE2_DATA_ROOT / "clips"
+MEDIA_DIR = WISE2_DATA_ROOT / "media"
+MODELS_DIR = WISE2_DATA_ROOT / "models"
+LOGS_DIR = WISE2_DATA_ROOT / "logs"
 
 # Create directories
 for d in [CLIPS_DIR, MEDIA_DIR, MODELS_DIR, LOGS_DIR]:
@@ -40,7 +43,7 @@ WHISPER_DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")  # cpu or cuda
 # Output formats
 SUPPORTED_FORMATS = {
     "9:16": (1080, 1920),   # Shorts, Reels (vertical)
-    "16:9": (1080, 1920),   # YouTube (horizontal)
+    "16:9": (1920, 1080),   # YouTube (horizontal)
     "1:1": (1080, 1080),    # Instagram Feed
     "4:5": (1080, 1350),    # Instagram Stories
 }

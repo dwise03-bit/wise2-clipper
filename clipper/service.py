@@ -3,6 +3,7 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import uuid
 import os
 from pathlib import Path
@@ -72,12 +73,13 @@ class ClipperServiceHandler(BaseHTTPRequestHandler):
             return
 
         # Static files
-        if path == "/" or path == "/clipper":
-            self._serve_file("/static/index.html")
+        if path in ("/", "/clipper", "/clipper/"):
+            self._serve_file("static/index.html")
             return
 
-        if path.startswith("/static/"):
-            self._serve_file(path)
+        if path.startswith("/static/") or path.startswith("/clipper/static/"):
+            static_path = path.split("/static/", 1)[-1]
+            self._serve_file(f"static/{static_path}")
             return
 
         self._respond(404, {"error": "Not found"})
@@ -111,7 +113,7 @@ class ClipperServiceHandler(BaseHTTPRequestHandler):
             return
 
         # Retry failed job
-        if path.startswith("/api/clipper/jobs/") and self.path.endswith("/retry"):
+        if path.startswith("/api/clipper/jobs/") and path.endswith("/retry"):
             job_id = path.split("/")[-2]
             job = self.db.get_job(job_id)
             if job:
@@ -189,12 +191,17 @@ class ClipperServiceHandler(BaseHTTPRequestHandler):
             "thumbnail_path": job.thumbnail_path,
         }
 
-    def _serve_file(self, path: str):
-        """Serve static files."""
-        file_path = Path(__file__).parent / path.lstrip("/")
+    def _serve_file(self, relative_path: str):
+        """Serve static files from the clipper package directory."""
+        file_path = (Path(__file__).parent / relative_path).resolve()
+        clipper_root = Path(__file__).parent.resolve()
+        if not str(file_path).startswith(str(clipper_root)):
+            self._respond(404, {"error": "File not found"})
+            return
         if file_path.exists() and file_path.is_file():
+            content_type, _ = mimetypes.guess_type(str(file_path))
             with open(file_path, "rb") as f:
-                self._respond_raw(200, f.read(), "text/html")
+                self._respond_raw(200, f.read(), content_type or "application/octet-stream")
         else:
             self._respond(404, {"error": "File not found"})
 
@@ -204,7 +211,8 @@ class ClipperServiceHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", len(body))
-        self.send_header("Access-Control-Allow-Origin", "localhost")
+        origin = self.headers.get("Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
         self.end_headers()
         self.wfile.write(body)
 
